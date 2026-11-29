@@ -120,6 +120,7 @@ skip_all() {
     SKIP_COUNT=$((SKIP_COUNT + 1))
 }
 
+# summary() does not call exit — callers must exit explicitly (exit 1 for errors, exit 0 for skip-all).
 summary() {
     local total=$((PASS_COUNT + FAIL_COUNT + SKIP_COUNT))
     echo ""

@@ -121,24 +121,32 @@ run_cmd "$HELM_BIN" uninstall "$RELEASE_FORCE" || true
 # 8. OCI install by digest (cluster required)
 # ---------------------------------------------------------------------------
 OCI_CHART="v4-digest-test"
-OCI_REPO="ttl.sh/helm-v4-digest-$$"
-rm -rf "$OCI_CHART" "${OCI_CHART}-0.1.0.tgz"
-run_cmd "$HELM_BIN" create "$OCI_CHART"
-run_cmd "$HELM_BIN" package "$OCI_CHART"
-push_output="$("$HELM_BIN" push "${OCI_CHART}-0.1.0.tgz" "oci://${OCI_REPO}" 2>&1)" || true
-log_captured "$HELM_BIN push ${OCI_CHART}-0.1.0.tgz oci://${OCI_REPO}" "$push_output"
-OCI_DIGEST="$(echo "$push_output" | grep "Digest:" | awk '{print $2}')"
+OCI_REPO="${OCI_REGISTRY}/helm-v4-digest-$$"
+OCI_DIGEST=""
+oci_up=1
+oci_registry_reachable || oci_up=0
+if [[ "$oci_up" == "1" ]]; then
+    rm -rf "$OCI_CHART" "${OCI_CHART}-0.1.0.tgz"
+    run_cmd "$HELM_BIN" create "$OCI_CHART"
+    run_cmd "$HELM_BIN" package "$OCI_CHART"
+    push_output="$("$HELM_BIN" push "${OCI_CHART}-0.1.0.tgz" "oci://${OCI_REPO}" ${OCI_PLAIN_HTTP_FLAG} 2>&1)" || true
+    log_captured "$HELM_BIN push ${OCI_CHART}-0.1.0.tgz oci://${OCI_REPO} ${OCI_PLAIN_HTTP_FLAG}" "$push_output"
+    OCI_DIGEST="$(echo "$push_output" | grep "Digest:" | awk '{print $2}')"
+fi
 
 if [[ -n "$OCI_DIGEST" ]]; then
     RELEASE_DIGEST="digest-test-$$"
-    digest_install="$("$HELM_BIN" install "$RELEASE_DIGEST" "oci://${OCI_REPO}/${OCI_CHART}@${OCI_DIGEST}" --wait --timeout 5m 2>&1)" || true
-    log_captured "$HELM_BIN install $RELEASE_DIGEST oci://${OCI_REPO}/${OCI_CHART}@${OCI_DIGEST} --wait --timeout 5m" "$digest_install"
+    digest_install="$("$HELM_BIN" install "$RELEASE_DIGEST" "oci://${OCI_REPO}/${OCI_CHART}@${OCI_DIGEST}" --wait --timeout 5m ${OCI_PLAIN_HTTP_FLAG} 2>&1)" || true
+    log_captured "$HELM_BIN install $RELEASE_DIGEST oci://${OCI_REPO}/${OCI_CHART}@${OCI_DIGEST} --wait --timeout 5m ${OCI_PLAIN_HTTP_FLAG}" "$digest_install"
     if echo "$digest_install" | grep -qi "STATUS: deployed"; then
         pass "OCI install by digest"
     else
         fail "OCI install by digest" "$digest_install"
     fi
     run_cmd "$HELM_BIN" uninstall "$RELEASE_DIGEST" || true
+elif [[ "$oci_up" == "0" ]]; then
+    skip_or_fail "$OCI_REGISTRY_REQUIRED" "OCI install by digest" \
+        "registry ${OCI_REGISTRY} unreachable (${OCI_SCHEME}://${OCI_REGISTRY}/v2/)"
 else
     fail "OCI install by digest" "push did not return digest"
 fi

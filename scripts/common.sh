@@ -269,6 +269,35 @@ has_cluster() {
 }
 
 # ---------------------------------------------------------------------------
+# OCI registry used by the push/install suites
+#
+#   OCI_REGISTRY           host[:port] to push to. Default: ttl.sh
+#   OCI_PLAIN_HTTP=1       registry speaks plain HTTP (a throwaway local one);
+#                          adds --plain-http via $OCI_PLAIN_HTTP_FLAG
+#   OCI_REGISTRY_REQUIRED  1 (default): an unreachable registry is a FAIL.
+#                          0: it is a SKIP, for runs with no network.
+#
+# ttl.sh is a third-party service with no SLA; it went dark on 2026-12-08 and
+# every push then hung for ~3 minutes before failing. The reachability probe
+# turns that into a clear result in seconds.
+# ---------------------------------------------------------------------------
+OCI_REGISTRY="${OCI_REGISTRY:-ttl.sh}"
+OCI_PLAIN_HTTP="${OCI_PLAIN_HTTP:-0}"
+OCI_REGISTRY_REQUIRED="${OCI_REGISTRY_REQUIRED:-1}"
+OCI_PLAIN_HTTP_FLAG=""
+OCI_SCHEME="https"
+if [[ "$OCI_PLAIN_HTTP" == "1" ]]; then
+    OCI_PLAIN_HTTP_FLAG="--plain-http"
+    OCI_SCHEME="http"
+fi
+
+# Succeeds on any HTTP answer (200 or 401 both mean the registry is there);
+# fails only when the connection itself cannot be made.
+oci_registry_reachable() {
+    curl -s -m 15 -o /dev/null "${OCI_SCHEME}://${OCI_REGISTRY}/v2/" 2>/dev/null
+}
+
+# ---------------------------------------------------------------------------
 # Script directory (for sourcing from any working dir)
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -63,7 +63,7 @@ Two consequences worth remembering:
 | Script | Category |
 |---|---|
 | `01-functionality.sh` | install, status, upgrade, rollback, uninstall |
-| `02-oci.sh` | OCI push (to `ttl.sh`), install from OCI, install by digest |
+| `02-oci.sh` | OCI push (to `$OCI_REGISTRY`, default `ttl.sh`; Testing Farm uses a local registry), install from OCI, install by digest |
 | `03-v4-features.sh` | v4-specific feature tests that require a cluster |
 
 **`scripts/container/`** — container image checks (separate Tekton pipeline, not binary tests):

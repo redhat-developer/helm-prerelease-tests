@@ -21,6 +21,14 @@ environment:
     KUBECTL_VERSION: v1.32.3
     KIND_EXPERIMENTAL_PROVIDER: podman
     KUBECONFIG: /root/.kube/config
+    # OCI suites push to a throwaway registry on the guest instead of the
+    # third-party ttl.sh, which has no SLA and went dark on 2026-12-08.
+    # helm pulls charts on the client side, so the kind cluster never needs
+    # to reach it. The image is multi-arch and lives on quay.io, which every
+    # run already depends on for the helm image itself.
+    OCI_REGISTRY: localhost:5000
+    OCI_PLAIN_HTTP: "1"
+    OCI_REGISTRY_IMAGE: quay.io/libpod/registry:2.8.2
 
 prepare:
   - name: guard-architecture
@@ -73,6 +81,26 @@ prepare:
 
         kind version
         kubectl version --client
+
+  - name: start-registry
+    how: shell
+    script: |
+        set -euo pipefail
+        podman rm -f oci-registry >/dev/null 2>&1 || true
+        podman run -d --name oci-registry \
+            -p 127.0.0.1:5000:5000 "$OCI_REGISTRY_IMAGE"
+
+        # fail here, not as a confusing push error later
+        for _ in $(seq 1 30); do
+            if curl -s -o /dev/null "http://${OCI_REGISTRY}/v2/"; then
+                echo "registry ready on ${OCI_REGISTRY}"
+                exit 0
+            fi
+            sleep 1
+        done
+        echo "FATAL: registry did not come up on ${OCI_REGISTRY}"
+        podman logs oci-registry || true
+        exit 1
 
   - name: create-cluster
     how: shell
@@ -127,3 +155,4 @@ finish:
     how: shell
     script: |
         kind delete cluster --name helm-prerelease || true
+        podman rm -f oci-registry || true

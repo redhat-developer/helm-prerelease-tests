@@ -43,7 +43,7 @@ single-node Kubernetes distribution ships for those architectures.
 | Script | Category |
 |---|---|
 | 01-functionality.sh | Install, upgrade, rollback, uninstall |
-| 02-oci.sh | OCI push, install, install by digest |
+| 02-oci.sh | OCI push (registry configurable via `OCI_REGISTRY`, default `ttl.sh`), install from OCI, install by digest |
 | 03-v4-features.sh | v4-specific cluster feature tests |
 
 `scripts/container/` — container image checks (separate pipeline):

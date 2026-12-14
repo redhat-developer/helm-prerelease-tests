@@ -269,6 +269,26 @@ has_cluster() {
 }
 
 # ---------------------------------------------------------------------------
+# OCI registry
+# ---------------------------------------------------------------------------
+OCI_REGISTRY="${OCI_REGISTRY:-ttl.sh}"
+OCI_PLAIN_HTTP="${OCI_PLAIN_HTTP:-0}"
+OCI_REGISTRY_REQUIRED="${OCI_REGISTRY_REQUIRED:-1}"
+OCI_PLAIN_HTTP_FLAG=""
+OCI_SCHEME="https"
+if [[ "$OCI_PLAIN_HTTP" == "1" ]]; then
+    OCI_PLAIN_HTTP_FLAG="--plain-http"
+    OCI_SCHEME="http"
+fi
+
+# Any non-5xx answer counts as reachable; no connection (000) or a 5xx does not.
+oci_registry_reachable() {
+    local code
+    code="$(curl -s -m 15 -o /dev/null -w '%{http_code}' "${OCI_SCHEME}://${OCI_REGISTRY}/v2/" 2>/dev/null)" || return 1
+    [[ "$code" != "000" && "$code" != 5* ]]
+}
+
+# ---------------------------------------------------------------------------
 # Script directory (for sourcing from any working dir)
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

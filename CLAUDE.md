@@ -63,7 +63,7 @@ Two consequences worth remembering:
 | Script | Category |
 |---|---|
 | `01-functionality.sh` | install, status, upgrade, rollback, uninstall |
-| `02-oci.sh` | OCI push (to `ttl.sh`), install from OCI, install by digest |
+| `02-oci.sh` | OCI push (to `$OCI_REGISTRY`, default `ttl.sh`; Testing Farm uses a local registry), install from OCI, install by digest |
 | `03-v4-features.sh` | v4-specific feature tests that require a cluster |
 
 **`scripts/container/`** — container image checks (separate Tekton pipeline, not binary tests):
@@ -83,7 +83,7 @@ source scripts/common.sh
 ./scripts/binary/non-cluster/01-validation.sh
 ```
 
-Set `VERBOSE=1` to see the underlying commands and their output. `HELM_PLATFORM` overrides platform autodetection (useful for cross-checking a script against a platform you're not currently on); `HELM_BIN` overrides the binary path.
+Set `VERBOSE=1` to see the underlying commands and their output. `HELM_PLATFORM` overrides platform autodetection (useful for cross-checking a script against a platform you're not currently on); `HELM_BIN` overrides the binary path. For the OCI suites, `OCI_REGISTRY` overrides the push/install registry (default `ttl.sh`), `OCI_PLAIN_HTTP=1` is for plain-HTTP registries, and `OCI_REGISTRY_REQUIRED=0` turns an unreachable registry into a SKIP instead of a FAIL.
 
 ## fullsend agents
 
